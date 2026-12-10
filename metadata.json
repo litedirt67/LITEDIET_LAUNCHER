@@ -1,0 +1,6 @@
+{
+  "name": "litedirts",
+  "description": "litedirts launcher for Minecraft Java Edition (unofficial)",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
