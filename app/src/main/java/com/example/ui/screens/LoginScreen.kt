@@ -10,16 +10,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.LauncherStore
+import com.example.engine.MicrosoftAuthService
 import com.example.ui.components.GlassBackground
 import com.example.ui.components.GlassButton
 import com.example.ui.components.GlassCard
 import com.example.ui.theme.TextGray
 import com.example.ui.theme.TextWhite
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen() {
   var offlineUsername by remember { mutableStateOf("Player_litedirts") }
-  var showWebViewDialog by remember { mutableStateOf(false) }
+  val scope = rememberCoroutineScope()
+  var isLoading by remember { mutableStateOf(false) }
+  var authStatus by remember { mutableStateOf("") }
 
   GlassBackground {
     Box(
@@ -50,13 +54,30 @@ fun LoginScreen() {
             color = TextGray
           )
 
+          if (authStatus.isNotEmpty()) {
+            Text(text = authStatus, fontSize = 12.sp, color = MaterialTheme.colorScheme.secondary)
+          }
+
           Spacer(modifier = Modifier.height(8.dp))
 
           GlassButton(
-            text = "Sign in with Microsoft (OAuth / WebView)",
+            text = if (isLoading) "Signing in..." else "Sign in with Microsoft (OAuth)",
             onClick = {
-              // Simulate successful Microsoft OAuth login flow
-              LauncherStore.login("MicrosoftUser_Java", true)
+              if (!isLoading) {
+                isLoading = true
+                authStatus = "Opening Microsoft authentication..."
+                scope.launch {
+                  val result = MicrosoftAuthService.authenticateWithDeviceCode { url, code ->
+                    authStatus = "Device Code: $code. Visit $url"
+                  }
+                  isLoading = false
+                  if (result != null) {
+                    LauncherStore.login(result.username, true)
+                  } else {
+                    authStatus = "Microsoft authentication failed."
+                  }
+                }
+              }
             },
             isPrimary = true,
             modifier = Modifier.fillMaxWidth()
